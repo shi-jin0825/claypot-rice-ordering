@@ -70,13 +70,24 @@ baozai-rice/
 
 ## 四、切到云开发（可选，本期 mock 已能跑通全流程）
 
-1. 开发者工具点「云开发」→ 新建环境 → 复制**环境 ID**。
+**完整步骤见 [`docs/云开发部署手册.md`](docs/云开发部署手册.md)**，含分工表、验收清单、报错对照。摘要：
+
+1. 开发者工具点「云开发」→ 新建环境 → 复制**环境 ID**（需正式 AppID，测试号不能开云开发）。
 2. `services/config.js`：`DATA_SOURCE = 'cloud'`，`CLOUD_ENV = '你的环境ID'`。
-3. 建集合：`categories`、`dishes`、`store`、`orders`；把 `mock/data.js` 的数据按结构导入（分类加 `sort` 字段）。
-4. 右键 `cloudfunctions/menu`、`cloudfunctions/order` → 上传部署。
-5. `orders` 集合权限设为 **仅创建者可读写**；`dishes/categories/store` 设为**所有用户可读、仅管理端可写**。
+3. 建集合：`categories`、`dishes`、`store`、`orders`。
+4. 导入数据：用已生成的 `cloud-data/*.jsonl`（JSON Lines 格式，每行一条记录）。
+5. 部署云函数：先 `node scripts/sync-cloud.mjs`（把 `cloudfunctions/` 同步进编译产物并补 `cloudfunctionRoot`），再在开发者工具里右键 `menu`/`order` →「上传并部署：云端安装依赖」。
+6. `orders` 集合权限设为**仅创建者可读写**；`dishes/categories/store` 设为**所有用户可读、仅管理端可写**。
 
 > 价格安全：`services/api.js` 与云函数 `order` 都会用菜品库重算单价和总额，前端改价无效。
+> 云数据库文档是 `_id`，页面用的是 `id`，`services/api.js` 已做映射，切云不需要改页面。
+
+### 数据维护脚本
+
+| 脚本 | 作用 |
+|---|---|
+| `node scripts/gen-cloud-data.mjs` | 由 `mock/data.js` 生成 `cloud-data/*.jsonl` 导入文件（改完菜单重跑一次） |
+| `node scripts/sync-cloud.mjs` | 把 `cloudfunctions/` 同步进 `unpackage/dist/**/mp-weixin`，并写 `cloudfunctionRoot` |
 
 ## 五、提审需要准备
 

@@ -53,6 +53,20 @@ function calcUnitPrice(d, options) {
   }, Number(d.price) || 0)
 }
 
+/* ----------
+ * 云端文档字段归一化
+ * 云数据库返回的是 _id，页面用的一直是 id；不统一会让菜单/订单在切云后「有数据但点不动」
+ * ---------- */
+function normDish(d) {
+  if (!d) return d
+  return Object.assign({}, d, { id: d._id || d.id })
+}
+
+function normOrder(o) {
+  if (!o) return o
+  return Object.assign({}, o, { id: o._id || o.id })
+}
+
 /* ---------- 云函数调用 ---------- */
 let cloudInited = false
 
@@ -102,8 +116,12 @@ export async function getMenu() {
   if (DATA_SOURCE === 'cloud') {
     const data = await callCloud('menu', { action: 'list' })
     return {
-      categories: data.categories || [],
-      dishes: data.dishes || [],
+      // 分类 doc 的 _id 也要映射成 id，否则菜品分组匹配不上（categoryId vs id）
+      categories: (data.categories || []).map(function (c) {
+        return Object.assign({}, c, { id: c._id || c.id })
+      }),
+      // 云数据库文档的 _id 统一映射成 id，页面无需关心数据源
+      dishes: (data.dishes || []).map(normDish),
       store: data.store || store
     }
   }
@@ -121,14 +139,16 @@ export async function createOrder(payload) {
   const p = payload || {}
 
   if (DATA_SOURCE === 'cloud') {
-    return await callCloud('order', {
-      action: 'create',
-      tableNo: p.tableNo,
-      people: p.people,
-      items: p.items,
-      remark: p.remark || '',
-      prefSnapshot: p.prefSnapshot || null
-    })
+    return normOrder(
+      await callCloud('order', {
+        action: 'create',
+        tableNo: p.tableNo,
+        people: p.people,
+        items: p.items,
+        remark: p.remark || '',
+        prefSnapshot: p.prefSnapshot || null
+      })
+    )
   }
 
   await delay(360)
@@ -192,7 +212,8 @@ export async function createOrder(payload) {
  * ================================================================ */
 export async function getOrders() {
   if (DATA_SOURCE === 'cloud') {
-    return await callCloud('order', { action: 'list' })
+    const list = await callCloud('order', { action: 'list' })
+    return (list || []).map(normOrder)
   }
   await delay(180)
   return loadOrders()
@@ -203,7 +224,7 @@ export async function getOrders() {
  * ================================================================ */
 export async function getOrder(id) {
   if (DATA_SOURCE === 'cloud') {
-    return await callCloud('order', { action: 'detail', id: id })
+    return normOrder(await callCloud('order', { action: 'detail', id: id }))
   }
   await delay(160)
   const found = loadOrders().filter(function (o) {
@@ -217,7 +238,7 @@ export async function getOrder(id) {
  * ================================================================ */
 export async function appendOrderItems(id, items) {
   if (DATA_SOURCE === 'cloud') {
-    return await callCloud('order', { action: 'append', id: id, items: items })
+    return normOrder(await callCloud('order', { action: 'append', id: id, items: items }))
   }
   await delay(280)
   const list = loadOrders()
@@ -261,7 +282,7 @@ export async function appendOrderItems(id, items) {
  * ================================================================ */
 export async function urgeOrder(id) {
   if (DATA_SOURCE === 'cloud') {
-    return await callCloud('order', { action: 'urge', id: id })
+    return normOrder(await callCloud('order', { action: 'urge', id: id }))
   }
   await delay(200)
   const list = loadOrders()
