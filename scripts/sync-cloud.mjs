@@ -75,4 +75,6 @@ for (const t of targets) {
   patchProjectConfig(t)
 }
 
-console.log('\n下一步：微信开发者工具 → 云开发 → 云函数列表，右键 menu / order → 上传并部署（云端安装依赖）')
+console.log('\n下一步（任选其一）：')
+console.log('  A. 命令行部署：cli cloud functions deploy --project <产物目录> --env <环境ID> --names menu,order,seed')
+console.log('  B. GUI：开发者工具里右键 menu / order / seed → 上传并部署（云端安装依赖）')

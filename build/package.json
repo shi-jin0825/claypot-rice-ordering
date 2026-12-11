@@ -1,0 +1,21 @@
+{
+  "name": "baozai-rice-build",
+  "private": true,
+  "version": "1.0.0",
+  "description": "仅用于命令行编译的小程序构建器（不参与 HBuilderX 运行，也不提交 node_modules）",
+  "scripts": {
+    "dev": "node ./run.mjs dev",
+    "build": "node ./run.mjs build"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-5030920261208003",
+    "@dcloudio/uni-components": "3.0.0-5030920261208003",
+    "@dcloudio/uni-mp-weixin": "3.0.0-5030920261208003",
+    "vue": "^3.4.21"
+  },
+  "devDependencies": {
+    "@dcloudio/uni-cli-shared": "3.0.0-5030920261208003",
+    "@dcloudio/vite-plugin-uni": "3.0.0-5030920261208003",
+    "vite": "^5.2.8"
+  }
+}

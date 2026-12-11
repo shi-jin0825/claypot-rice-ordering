@@ -8,9 +8,15 @@
  * 🔐 价格安全：createOrder 内部一律按菜品库重算单价与总价，
  *    绝不信任前端传来的金额（真机/恶意请求都改不动价格）。云函数里同样再算一次。
  */
-import { DATA_SOURCE, CLOUD_ENV } from './config'
+import { DATA_SOURCE, CLOUD_ENV, AUTO_SEED_EMPTY_DB } from './config'
 import { categories, dishes, store } from '../mock/data'
-import { loadOrders, saveOrders, getLocalUserId } from '../utils/storage'
+import {
+  loadOrders,
+  saveOrders,
+  getLocalUserId,
+  isSeedAttempted,
+  markSeedAttempted
+} from '../utils/storage'
 import { dateStamp } from '../utils/format'
 
 /* ---------- 订单状态机 ---------- */
@@ -31,6 +37,14 @@ function delay(ms) {
   return new Promise(function (resolve) {
     setTimeout(resolve, ms || 240)
   })
+}
+
+/** 云端菜单是否为空（用来判断要不要自动灌数据） */
+function isEmptyMenu(data) {
+  if (!data) return true
+  const d = data.dishes || []
+  const c = data.categories || []
+  return d.length === 0 || c.length === 0
 }
 
 function dishIndex() {
@@ -109,12 +123,69 @@ function callCloud(name, data) {
   })
 }
 
+/** 原样返回云函数 result（不解包 data），用于运维类函数 */
+function callCloudRaw(name, data) {
+  return new Promise(function (resolve, reject) {
+    if (!ensureCloud()) {
+      reject(new Error('云开发未初始化'))
+      return
+    }
+    // #ifdef MP-WEIXIN
+    wx.cloud.callFunction({
+      name: name,
+      data: data || {},
+      success: function (res) {
+        resolve(res.result)
+      },
+      fail: function (err) {
+        reject(err)
+      }
+    })
+    // #endif
+  })
+}
+
+/* ================================================================
+ * 运维：数据初始化（只在开发/首次部署时用）
+ * ================================================================ */
+
+/**
+ * 建集合 + 导入菜单数据（幂等，重复调用不会重复插入）
+ * @param {Boolean} force true 时清空 categories/dishes/store 再导入（orders 不动）
+ */
+export async function initCloudData(force) {
+  return await callCloudRaw('seed', { action: 'init', force: !!force })
+}
+
+/** 查各集合条数，用于验收 */
+export async function cloudDataStatus() {
+  return await callCloudRaw('seed', { action: 'status' })
+}
+
 /* ================================================================
  * 菜单
  * ================================================================ */
 export async function getMenu() {
   if (DATA_SOURCE === 'cloud') {
-    const data = await callCloud('menu', { action: 'list' })
+    let data = await callCloud('menu', { action: 'list' })
+
+    // 刚切云时数据库是空的：自动调 seed 灌一次数据（幂等，且只尝试一次）
+    if (AUTO_SEED_EMPTY_DB && isEmptyMenu(data) && !isSeedAttempted()) {
+      markSeedAttempted()
+      try {
+        const r = await callCloudRaw('seed', { action: 'init' })
+        if (r && r.success) {
+          console.log('[api] 云数据库已自动初始化', r.collections)
+          data = await callCloud('menu', { action: 'list' })
+        } else {
+          console.warn('[api] 自动初始化未完成：', r && r.message, r && r.log)
+        }
+      } catch (e) {
+        // seed 没部署时会走到这里，不影响 mock 数据与页面渲染
+        console.warn('[api] 自动初始化失败（seed 云函数是否已部署？）', e)
+      }
+    }
+
     return {
       // 分类 doc 的 _id 也要映射成 id，否则菜品分组匹配不上（categoryId vs id）
       categories: (data.categories || []).map(function (c) {

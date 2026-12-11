@@ -1,0 +1,2 @@
+# 云开发导入文件必须保持 LF（每行一条 JSON，CRLF 可能被解析成空行/脏字段）
+*.jsonl text eol=lf

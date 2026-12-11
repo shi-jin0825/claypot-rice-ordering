@@ -8,6 +8,7 @@ const KEY_CART = 'bz_cart'
 const KEY_PREF = 'bz_pref'
 const KEY_ORDERS = 'bz_orders'
 const KEY_USER = 'bz_user'
+const KEY_SEED = 'bz_seed_attempted'
 
 function get(key, def) {
   try {
@@ -70,6 +71,22 @@ export function loadOrders() {
 
 export function saveOrders(list) {
   set(KEY_ORDERS, list)
+}
+
+/* ---------- 云数据库自动初始化标记 ---------- */
+// 只用于「云端菜单为空时自动灌一次数据」的防抖，避免每次进首页都调用 seed
+export function isSeedAttempted() {
+  return get(KEY_SEED, false) === true
+}
+
+export function markSeedAttempted() {
+  set(KEY_SEED, true)
+}
+
+export function resetSeedAttempted() {
+  try {
+    uni.removeStorageSync(KEY_SEED)
+  } catch (e) {}
 }
 
 /* ---------- 本地用户标识（mock 数据源用，非微信登录态） ---------- */

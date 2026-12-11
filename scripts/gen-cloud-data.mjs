@@ -64,14 +64,21 @@ const storeLines = [
   })
 ]
 
+// seed 云函数要随包上传数据，与 cloud-data 保持同一份，避免两处不一致
+const seedDir = path.join(root, 'cloudfunctions', 'seed', 'data')
+fs.mkdirSync(seedDir, { recursive: true })
+
 const write = (name, lines) => {
-  const p = path.join(outDir, name)
-  fs.writeFileSync(p, lines.join('\n') + '\n', 'utf8')
-  console.log(`✓ ${name}  ${lines.length} 条`)
+  const body = lines.join('\n') + '\n'
+  fs.writeFileSync(path.join(outDir, name), body, 'utf8')
+  fs.writeFileSync(path.join(seedDir, name), body, 'utf8')
+  console.log(`✓ ${name}  ${lines.length} 条  (cloud-data + cloudfunctions/seed/data)`)
 }
 
 write('categories.jsonl', catLines)
 write('dishes.jsonl', dishLines)
 write('store.jsonl', storeLines)
 
-console.log('\n导入顺序：categories → dishes → store（集合要先建好）')
+console.log('\n两种灌数据方式（任选其一）：')
+console.log('  A. 控制台导入：集合建好后，逐个导入 cloud-data/*.jsonl（不要勾「重新生成 _id」）')
+console.log('  B. 云函数灌库：部署 seed 后调用 {"action":"init"}，自动建集合 + 导入，可重复执行')

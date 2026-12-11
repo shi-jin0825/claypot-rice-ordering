@@ -12,5 +12,14 @@ export const DATA_SOURCE = 'mock'
 // ⚠️ 环境 ID 不是密钥，可写在前端；AppSecret / 商户密钥一律不得出现在前端代码
 export const CLOUD_ENV = ''
 
+/**
+ * 云端菜单为空时，是否自动调用 seed 云函数灌一次数据
+ * ------------------------------------------------------------------
+ * 仅用于「刚部署完、数据库还是空」的开发阶段，省掉去控制台手工建集合/导数据。
+ * seed 是幂等的：集合已有数据会直接跳过，不会重复插入，也不会动 orders。
+ * 上线前可置 false（数据已就绪，没必要再探测）。
+ */
+export const AUTO_SEED_EMPTY_DB = true
+
 // 当前店铺 ID（多店时用，单店可忽略）
 export const STORE_ID = 'store_main'
