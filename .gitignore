@@ -1,0 +1,19 @@
+# ---- uni-app / HBuilderX ----
+unpackage/
+dist/
+.hbuilderx/
+node_modules/
+
+# ---- 微信开发者工具本地配置（含个人 AppID / 本地路径，不入库）----
+project.private.config.json
+*.private.config.json
+
+# ---- 云函数依赖 ----
+cloudfunctions/**/node_modules/
+
+# ---- 系统 / 编辑器 ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
